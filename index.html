@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>（5章体験型）データベース食堂の表結合キッチン 〜主キー伝票と結合・選択・射影ラボ〜</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="cyber-bg-grid" aria-hidden="true"></div>
+  <div id="confetti-container" class="confetti-container" aria-hidden="true"></div>
+
+  <div class="app-wrapper">
+    <!-- トップナビバー -->
+    <header class="top-navbar">
+      <div class="nav-brand">
+        <span class="brand-badge">5章・データベース体験</span>
+        <span class="brand-title">🥘 データベース食堂の表結合キッチン</span>
+      </div>
+
+      <nav class="step-tabs" id="step-tabs" aria-label="実験ステップ移動">
+        <button type="button" class="step-tab active" data-step="0" onclick="tryJumpToStep(0)">
+          <span class="tab-num">STEP 1</span><span class="tab-label">一元管理とDB活用</span>
+        </button>
+        <button type="button" class="step-tab locked" data-step="1" onclick="tryJumpToStep(1)">
+          <span class="tab-num">🔒 STEP 2</span><span class="tab-label">DBMSの5性質＆復旧</span>
+        </button>
+        <button type="button" class="step-tab locked" data-step="2" onclick="tryJumpToStep(2)">
+          <span class="tab-num">🔒 STEP 3</span><span class="tab-label">構造化データと主キー</span>
+        </button>
+        <button type="button" class="step-tab locked" data-step="3" onclick="tryJumpToStep(3)">
+          <span class="tab-num">🔒 STEP 4</span><span class="tab-label">結合・選択・射影</span>
+        </button>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="defense-pill" title="間違えると減点されます">
+          🥘 熟練度: <strong id="trust-score">100</strong>%
+        </div>
+        <button type="button" class="btn-nav-mini" onclick="openManualModal()">📖 1分まとめ</button>
+        <button type="button" id="btn-bgm-toggle" class="btn-nav-mini" onclick="toggleBgm()">🔇 BGM: OFF</button>
+        <button type="button" class="btn-nav-mini" onclick="showScreen('title')">🏠 タイトル</button>
+      </div>
+    </header>
+
+    <!-- ==================== 1. タイトル画面 ==================== -->
+    <section id="screen-title" class="screen-view active">
+      <div class="title-hero-card">
+        <div class="title-eyebrow">高校情報I 第5章「データベースの仕組みと活用」体験型ラボ</div>
+        <h1 class="hero-main-title">
+          <span class="u-chunk">🥘 データベース食堂の</span><span class="u-chunk">表結合キッチン 📋</span>
+          <span class="hero-sub-title">
+            <span class="u-chunk">〜限定プリン多重注文パニックと</span><span class="u-chunk">結合・選択・射影の極意〜</span>
+          </span>
+        </h1>
+
+        <div class="hero-characters-grid">
+          <div class="char-Showcase-card cat-theme">
+            <div class="char-role-pill pill-cat">🥘 食堂店主トマトマン</div>
+            <img src="tomato_master.jpg" alt="店主トマトマン" class="char-hero-img">
+            <p class="char-speech">「適当にボタンを連打すると最初からやり直しになるぜ！表の行や列を自分の目で見て仕分けよう！」</p>
+          </div>
+
+          <div class="vs-center-emblem">
+            <div class="emblem-circle">DB<br>LAB</div>
+            <div class="mission-tags-stack">
+              <span class="m-chip chip-1">💾 STEP 1: ファイル管理 vs DB一元管理</span>
+              <span class="m-chip chip-2">🛡️ STEP 2: DBMSの5性質・リストア・リカバリ</span>
+              <span class="m-chip chip-3">🔑 STEP 3: 構造化データ・主キー・外部キー</span>
+              <span class="m-chip chip-4">✂️ STEP 4: 結合・選択・射影の3操作パズル</span>
+            </div>
+          </div>
+
+          <div class="char-Showcase-card shiba-theme">
+            <div class="char-role-pill pill-shiba">🐕 DBMSシバ管理長</div>
+            <img src="shiba_guardian.jpg" alt="DBMSシバ管理長" class="char-hero-img">
+            <p class="char-speech">「連続正解ミッションと、実際に表の行・列をクリックして切り抜く調理実習で完全マスターだワン！」</p>
+          </div>
+        </div>
+
+        <div class="title-cta-row">
+          <button type="button" id="btn-start-lab" class="btn-cta-Start pulse-glow" onclick="startLab()">
+            🥘 キッチン実験をスタート！（全4ステップ）
+          </button>
+          <button type="button" class="btn-cta-sub" onclick="openManualModal()">
+            📖 1分図解シートを見る
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. メイン実験画面 ==================== -->
+    <section id="screen-lab" class="screen-view">
+      <div class="lab-grid-layout">
+        <!-- 左カラム：キャラクター実況＆要点 -->
+        <aside class="lab-sidebar">
+          <div class="guide-box-card" id="guide-box" data-speaker="cat">
+            <div class="guide-top-meta">
+              <img id="guide-avatar-img" src="tomato_master.jpg" alt="ナビキャラ" class="guide-avatar">
+              <div class="guide-name-block">
+                <span class="guide-role-tag" id="guide-role-tag">🥘 店主トマトマン</span>
+                <span class="guide-status-pill" id="guide-status-pill">💡 実験ナビ</span>
+              </div>
+            </div>
+            <div class="guide-chat-bubble" id="guide-message">
+              読み込み中だぜ…
+            </div>
+            <details class="hint-drawer" id="hint-drawer">
+              <summary>💡 迷ったらここをタップ（ヒント）</summary>
+              <div class="hint-content" id="hint-content">ヒントが表示されます。</div>
+            </details>
+          </div>
+
+          <div class="keypoint-summary-card">
+            <div class="kp-header">📌 このステップの鉄則</div>
+            <ul class="kp-list" id="kp-list"></ul>
+          </div>
+        </aside>
+
+        <!-- 右カラム：4ステップ実験ステージ -->
+        <main class="lab-stage-area">
+
+          <!-- ========== STEP 1: ファイル管理 vs データベース一元管理 ========== -->
+          <div class="step-panel active" id="step-panel-0">
+            <div class="stage-header-bar">
+              <div>
+                <span class="stage-badge badge-alert">STEP 1 / 4</span>
+                <h2 class="stage-title">💾 バラバラファイル地獄 vs データベース一元管理</h2>
+              </div>
+              <span class="stage-goal-pill" id="step1-goal-pill">目標: 一元管理の実験＋3問連続正解せよ</span>
+            </div>
+
+            <!-- 実験①: 個別ファイル vs DB一元管理 -->
+            <div class="interactive-widget-box">
+              <div class="widget-title-row">
+                <span class="w-title">📂 実験①：「特製カツ丼」を500円➔650円に値上げせよ！</span>
+                <span class="w-sub" id="step1-sync-status">状態：各自が別々のファイルで管理中</span>
+              </div>
+
+              <div class="terminal-grid-3">
+                <div class="terminal-card" id="term-card-1">
+                  <div style="font-size:0.78rem; font-weight:800; color:#93c5fd;">📱 注文タブレット（別ファイルA）</div>
+                  <div style="margin-top:4px; font-size:0.85rem;">特製カツ丼</div>
+                  <div class="price-tag-big" id="term-price-1">500円</div>
+                </div>
+                <div class="terminal-card" id="term-card-2">
+                  <div style="font-size:0.78rem; font-weight:800; color:#93c5fd;">💴 レジ会計端末（別ファイルB）</div>
+                  <div style="margin-top:4px; font-size:0.85rem;">特製カツ丼</div>
+                  <div class="price-tag-big" id="term-price-2">500円</div>
+                </div>
+                <div class="terminal-card" id="term-card-3">
+                  <div style="font-size:0.78rem; font-weight:800; color:#93c5fd;">🍳 厨房モニタ（別ファイルC）</div>
+                  <div style="margin-top:4px; font-size:0.85rem;">特製カツ丼</div>
+                  <div class="price-tag-big" id="term-price-3">500円</div>
+                </div>
+              </div>
+
+              <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin:8px 0;">
+                <button type="button" class="btn-choice" id="btn-file-update" onclick="triggerFileDesync()">
+                  💥 別々のファイル管理で値上げを試す
+                </button>
+                <button type="button" class="btn-choice" id="btn-db-update" onclick="triggerDbSync()">
+                  ✨ データベース一元管理で1箇所更新する
+                </button>
+              </div>
+              <div class="feedback-banner" id="step1-sync-feedback">
+                👆 まずは「別々のファイル管理」と「データベース一元管理」の両方を押して違いを確かめよう！
+              </div>
+            </div>
+
+            <!-- 実験②: 3問連続正解パズル（間違えるとリセット＆シャッフル！） -->
+            <div class="interactive-widget-box">
+              <div class="widget-title-row">
+                <span class="w-title">🧠 実践仕分けミッション（3問連続正解でクリア！※1つでも間違えるとリセット）</span>
+                <span class="w-sub" id="step1-quiz-progress">連続正解: 0 / 3</span>
+              </div>
+              <div id="step1-quiz-container"></div>
+              <div class="feedback-banner" id="step1-quiz-feedback">
+                👆 各説明に当てはまる正しい用語を選ぼう！（適当に押すと全問リセット＆選択肢シャッフルされます）
+              </div>
+            </div>
+
+            <div class="stage-footer-nav">
+              <button type="button" id="btn-next-step1" class="btn-step-next" disabled onclick="jumpToStep(1)">
+                STEP 2：DBMSの5性質＆障害復旧へ進む ➔
+              </button>
+            </div>
+          </div>
+
+          <!-- ========== STEP 2: DBMSの5性質 ＆ 障害復旧タイムマシン ========== -->
+          <div class="step-panel" id="step-panel-1">
+            <div class="stage-header-bar">
+              <div>
+                <span class="stage-badge badge-cia">STEP 2 / 4</span>
+                <h2 class="stage-title">🛡️ DBMSの5つの性質 ＆ 障害復旧タイムマシン</h2>
+              </div>
+              <span class="stage-goal-pill" id="step2-goal-pill">目標: 5性質パズルと障害復旧パズルを全問正解せよ</span>
+            </div>
+
+            <!-- 実験①: 排他制御（データの一貫性）とDBMSの5性質パズル -->
+            <div class="interactive-widget-box">
+              <div class="widget-title-row">
+                <span class="w-title">🍮 実験①：残り1個の「限定プリン」同時注文実験 ＆ DBMSの5性質パズル</span>
+                <span class="w-sub" id="step2-lock-status">残り在庫：1個</span>
+              </div>
+
+              <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; align-items:center; margin-bottom:10px;">
+                <button type="button" class="btn-choice" id="btn-nolock-order" onclick="simulateConcurrentOrder(false)">
+                  💥 制御なしで2人同時注文してみる
+                </button>
+                <button type="button" class="btn-choice" id="btn-lock-order" onclick="simulateConcurrentOrder(true)">
+                  🔒 DBMSの排他制御（ロック）をONにして同時注文
+                </button>
+              </div>
+              <div class="feedback-banner" id="step2-lock-feedback" style="margin-bottom:12px;">
+                👆 まずは同時アクセスで何が起きるか実験しよう！
+              </div>
+
+              <div class="widget-title-row">
+                <span class="w-title">🛡️ トラブル解決ミッション：どの性質が必要？（3問連続正解・ミスでリセット）</span>
+                <span class="w-sub" id="step2-prop-progress">連続正解: 0 / 3</span>
+              </div>
+              <div id="step2-prop-quiz-container"></div>
+              <div class="feedback-banner" id="step2-prop-feedback">
+                👆 「独立性・整合性・機密性・一貫性・可用性」の5つから正しいものを選ぼう！
+              </div>
+            </div>
+
+            <!-- 実験②: バックアップ・リストア・リカバリ仕分けパズル -->
+            <div class="interactive-widget-box">
+              <div class="widget-title-row">
+                <span class="w-title">⚡ 実験②：落雷でデータ消失！「バックアップ・リストア・リカバリ」仕分け（ミスでリセット）</span>
+                <span class="w-sub" id="step2-rec-progress">連続正解: 0 / 3</span>
+              </div>
+              <div id="step2-rec-quiz-container"></div>
+              <div class="feedback-banner" id="step2-recovery-feedback">
+                👆 「リストア（バックアップ時点へ戻す）」と「リカバリ（更新履歴ログで直前時点へ復旧）」を取り違えないように選ぼう！
+              </div>
+            </div>
+
+            <div class="stage-footer-nav">
+              <button type="button" class="btn-step-back" onclick="jumpToStep(0)">⬅ STEP 1へ戻る</button>
+              <button type="button" id="btn-next-step2" class="btn-step-next" disabled onclick="jumpToStep(2)">
+                STEP 3：構造化データと主キーへ進む ➔
+              </button>
+            </div>
+          </div>
+
+          <!-- ========== STEP 3: 構造化データと「主キー・複合キー・外部キー」 ========== -->
+          <div class="step-panel" id="step-panel-2">
+            <div class="stage-header-bar">
+              <div>
+                <span class="stage-badge badge-policy">STEP 3 / 4</span>
+                <h2 class="stage-title">🔑 構造化データ（行・列）と「主キー・複合キー・外部キー」</h2>
+              </div>
+              <span class="stage-goal-pill" id="step3-goal-pill">目標: データ構造3問＋キー判定3問を連続正解せよ</span>
+            </div>
+
+            <!-- 実験①: 構造化データ（レコード・カラム） vs 非構造化データ（NoSQL） -->
+            <div class="interactive-widget-box">
+              <div class="widget-title-row">
+                <span class="w-title">📊 ミッション①：構造化データ（行・列）と非構造化データの判定（ミスでリセット）</span>
+                <span class="w-sub" id="step3-struct-progress">連続正解: 0 / 3</span>
+              </div>
+              <div id="step3-struct-quiz-container"></div>
+              <div class="feedback-banner" id="step3-struct-detail">
+                👆 横の行と縦の列を逆転させないように注意して選ぼう！
+              </div>
+            </div>
+
+            <!-- 実験②: 主キー・複合キー・外部キーの3問パズル -->
+            <div class="interactive-widget-box">
+              <div class="widget-title-row">
+                <span class="w-title">🔑 ミッション②：主キー・複合キー・外部キーの判定（ミスで全3問リセット！）</span>
+                <span class="w-sub" id="step3-key-progress">連続正解: 0 / 3</span>
+              </div>
+
+              <div class="db-table-wrap">
+                <div class="db-table-title">
+                  <span>📑 商品表（商品コード＝1行を特定、分類コード＝分類表を参照）</span>
+                </div>
+                <table class="db-exp-table">
+                  <thead>
+                    <tr>
+                      <th class="pk-head">🔑 *商品コード</th>
+                      <th>商品名</th>
+                      <th>単価</th>
+                      <th class="fk-head">🚪 分類コード</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>101</td><td>鉛筆</td><td>80</td><td>A10（筆記用具）</td></tr>
+                    <tr><td>102</td><td>消しゴム</td><td>100</td><td>A10（筆記用具 ※重複あり）</td></tr>
+                    <tr><td>103</td><td>ノート</td><td>150</td><td>B10（紙製品）</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div id="step3-key-quiz-container"></div>
+              <div class="feedback-banner" id="step3-key-feedback">
+                👆 3問すべて一発で正解するとクリア！（1つでも間違えると最初からやり直しになります）
+              </div>
+            </div>
+
+            <div class="stage-footer-nav">
+              <button type="button" class="btn-step-back" onclick="jumpToStep(1)">⬅ STEP 2へ戻る</button>
+              <button type="button" id="btn-next-step3" class="btn-step-next" disabled onclick="jumpToStep(3)">
+                STEP 4：結合・選択・射影キッチンへ進む ➔
+              </button>
+            </div>
+          </div>
+
+          <!-- ========== STEP 4: 結合・選択・射影 3操作キッチン ========== -->
+          <div class="step-panel" id="step-panel-3">
+            <div class="stage-header-bar">
+              <div>
+                <span class="stage-badge badge-access">STEP 4 / 4</span>
+                <h2 class="stage-title">✂️ 合体＆切り抜きキッチン！「結合・選択・射影」実践調理</h2>
+              </div>
+              <span class="stage-goal-pill" id="step4-goal-pill">目標: 自分の手で表を結合・行選択・列射影して完成させよ</span>
+            </div>
+
+            <div class="interactive-widget-box">
+              <div class="widget-title-row">
+                <span class="w-title">🎯 注文オーダー：「社員表」と「部署表」から、部署名が『総務部』である社員の『社員コード・氏名・内線番号』の3列を取り出せ！</span>
+                <span class="w-sub" id="step4-op-status">工程 1 / 3：2つの表を結びつけよう</span>
+              </div>
+
+              <!-- 動的テーブル＆操作パネル描画エリア -->
+              <div id="step4-kitchen-workspace"></div>
+
+              <div class="feedback-banner" id="step4-op-feedback">
+                👆 各工程で「使う操作名」と「対象のキー・行・列」を自分で選んで調理を進めよう！（間違えると前の工程に戻ります）
+              </div>
+            </div>
+
+            <div class="stage-footer-nav">
+              <button type="button" class="btn-step-back" onclick="jumpToStep(2)">⬅ STEP 3へ戻る</button>
+              <button type="button" id="btn-finish-lab" class="btn-step-next btn-finish-glow" disabled onclick="completeLab()">
+                🎉 全4ステップ完了！三ツ星認定証＆合言葉へ ➔
+              </button>
+            </div>
+          </div>
+
+        </main>
+      </div>
+    </section>
+
+    <!-- ==================== 3. クリア認定＆総まとめ画面 ==================== -->
+    <section id="screen-clear" class="screen-view">
+      <div class="clear-card">
+        <div class="clear-badge">CONGRATULATIONS! 全4ステップ完全制覇</div>
+        <h2 class="clear-title">👑 データベース食堂・三ツ星データシェフ認定！</h2>
+        <p class="clear-lead">
+          データベースの一元管理・DBMSの5性質・障害復旧（リストア／リカバリ）から、主キー・外部キー、結合・選択・射影の3操作まで自力で完全制覇しました！
+        </p>
+
+        <div class="clear-score-row">
+          <div class="score-stat-box">
+            <span class="ss-label">最終キッチン熟練度</span>
+            <strong class="ss-val" id="clear-trust-val">100%</strong>
+          </div>
+          <div class="score-stat-box">
+            <span class="ss-label">認定ランク</span>
+            <strong class="ss-val rank-s" id="clear-rank-val">Sランク：三ツ星DBマイスター</strong>
+          </div>
+        </div>
+
+        <!-- Google Classroom 提出用あいことば -->
+        <div class="keyword-trophy-box">
+          <div class="kw-header">🔑 Google Classroom 提出用「あいことば」</div>
+          <p class="kw-instruction">以下の合言葉をコピーして、Google Classroomの課題に貼り付けて提出してください。</p>
+          <div class="kw-value-row">
+            <code id="classroom-keyword" class="kw-code">排他制御なしで限定プリンがマイナス1個</code>
+            <button type="button" class="btn-copy-kw" onclick="copyKeyword()">📋 合言葉をコピー</button>
+          </div>
+          <div id="copy-feedback-msg" class="copy-feedback-msg" aria-live="polite"></div>
+        </div>
+
+        <!-- テスト直前1分チートシート -->
+        <div class="cheatsheet-box">
+          <h3 class="cs-title">📋 1分総復習チートシート（データベースの仕組みと活用）</h3>
+          <div class="cs-table-wrap">
+            <table class="cs-table">
+              <thead>
+                <tr>
+                  <th>分類</th>
+                  <th>重要用語</th>
+                  <th>1行で覚える重要ポイント</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td rowspan="2"><strong>DB管理と性質</strong></td>
+                  <td><strong>一元管理 ＆ DBMSの5性質</strong></td>
+                  <td>DB共有なら変更時<strong>1箇所の更新</strong>で済む。DBMSは<strong>独立性・整合性・機密性・一貫性・可用性</strong>を維持</td>
+                </tr>
+                <tr>
+                  <td><strong>バックアップ・リストア・リカバリ</strong></td>
+                  <td><strong>バックアップ</strong>＝事前複製保存 ／ <strong>リストア</strong>＝複製から復元 ／ <strong>リカバリ</strong>＝更新履歴で直前時点へ復旧</td>
+                </tr>
+                <tr>
+                  <td rowspan="2"><strong>データとキー</strong></td>
+                  <td><strong>構造化データ・非構造化データ</strong></td>
+                  <td>表形式＝<strong>構造化データ</strong>（横の行＝<strong>レコード</strong>、縦の列＝<strong>カラム</strong>）。画像・動画等は<strong>非構造化データ（NoSQL）</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>主キー・複合キー・外部キー</strong></td>
+                  <td><strong>主キー</strong>＝重複・空欄NGで行特定 ／ <strong>複合キー</strong>＝複数項目で特定 ／ <strong>外部キー</strong>＝他の表と関連付け</td>
+                </tr>
+                <tr>
+                  <td><strong>RDBの3操作</strong></td>
+                  <td><strong>結合・選択・射影</strong></td>
+                  <td><strong>結合</strong>＝共通キーで表を結ぶ ／ <strong>選択</strong>＝条件に合う<strong>行（横）</strong>を抽出 ／ <strong>射影</strong>＝必要な<strong>列（縦）</strong>を抽出</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="clear-actions-row">
+          <button type="button" class="btn-cta-Start" onclick="jumpToStep(0)">
+            🔄 もう一度ステージを選んで実験する
+          </button>
+          <button type="button" class="btn-cta-sub" onclick="showScreen('title')">
+            🏠 タイトル画面へ戻る
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>BGM: 魔王魂</span>
+    </footer>
+  </div>
+
+  <!-- 1分図解マニュアルモーダル -->
+  <div id="manual-modal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-top-bar">
+        <h3>📖 データベースの仕組みと活用 1分図解シート</h3>
+        <button type="button" class="btn-modal-close" onclick="closeManualModal()">✕ 閉じる</button>
+      </div>
+      <div class="modal-body-scroll">
+        <div class="manual-grid">
+          <div class="manual-card">
+            <h4>💾 1. 一元管理とDBMSの5性質</h4>
+            <p>・<strong>データベース一元管理</strong>：1箇所を更新するだけで全員が最新データを利用可能。<br>・<strong>独立性</strong>（プログラムと分離）、<strong>整合性</strong>（正確で矛盾なし）、<strong>機密性</strong>（アクセス制限）、<strong>一貫性</strong>（同時アクセス制御）、<strong>可用性</strong>（障害復旧）。</p>
+          </div>
+          <div class="manual-card">
+            <h4>⚡ 2. バックアップ・リストア・リカバリ</h4>
+            <p>・<strong>バックアップ</strong>：定期的にデータの複製を別媒体に保存。<br>・<strong>リストア</strong>：バックアップを使って保存時点の状態に戻す。<br>・<strong>リカバリ</strong>：更新履歴（ログ）を使い、障害発生直前の状態に復旧。</p>
+          </div>
+          <div class="manual-card">
+            <h4>🔑 3. 構造化データと3つのキー</h4>
+            <p>・<strong>構造化データ</strong>：横の行＝<strong>レコード</strong>、縦の列＝<strong>カラム</strong>。<br>・<strong>主キー</strong>：重複・空欄NGで行を一意に特定。<br>・<strong>複合キー</strong>：複数列の組み合わせで特定。<br>・<strong>外部キー</strong>：他の表の主キーを参照して関連付け。</p>
+          </div>
+          <div class="manual-card">
+            <h4>✂️ 4. 結合・選択・射影とNoSQL</h4>
+            <p>・<strong>結合</strong>：複数の表を共通項目で結ぶ。<br>・<strong>選択</strong>：条件に合う<strong>行（横）</strong>を取り出す。<br>・<strong>射影</strong>：必要な<strong>列（縦）</strong>を取り出す。<br>・<strong>NoSQL / データマイニング</strong>：非構造化データやビッグデータの高速処理と法則発掘。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
