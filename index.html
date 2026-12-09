@@ -7,7 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./lego-base.css">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./lego-suite.css">
 </head>
 <body>
   <div class="cyber-bg-grid" aria-hidden="true"></div>
@@ -40,6 +42,8 @@
         <div class="defense-pill" title="間違えると減点されます">
           🥘 熟練度: <strong id="trust-score">100</strong>%
         </div>
+        <button type="button" id="btn-suite-mock" class="btn-nav-mini">📋 共通テスト演習</button>
+        <button type="button" id="btn-suite-hub" class="btn-nav-mini">🔥 特訓＆推し</button>
         <button type="button" class="btn-nav-mini" onclick="openManualModal()">📖 1分まとめ</button>
         <button type="button" id="btn-bgm-toggle" class="btn-nav-mini" onclick="toggleBgm()">🔇 BGM: OFF</button>
         <button type="button" class="btn-nav-mini" onclick="showScreen('title')">🏠 タイトル</button>
@@ -467,6 +471,10 @@
     </div>
   </div>
 
+  <script src="./lego-audio.js"></script>
+  <script src="./lego-ui.js"></script>
   <script src="main.js"></script>
+  <script src="./lego-suite.js"></script>
+  <script src="./suite_exam.js"></script>
 </body>
 </html>
